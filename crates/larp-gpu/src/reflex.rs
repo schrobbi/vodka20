@@ -176,6 +176,16 @@ fn reflex_with_xefg() -> bool {
     *ON.get_or_init(|| std::env::var_os("LARP_REFLEX_WITH_XEFG").is_some_and(|v| v == "1"))
 }
 
+/// `LARP_REFLEX_ALLOW_DLSSFG_OFF=1` keeps raw NVAPI Reflex **off** even while
+/// DLSS Frame Generation through Streamline is requested (default: DLSS-G
+/// forces Reflex On because Streamline needs its markers).
+/// Helpful on Turing GPUs where Reflex's sleep adds hitch on top of
+/// shader-based optical flow cost.
+fn dlss_fg_allow_reflex_off() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("LARP_REFLEX_ALLOW_DLSSFG_OFF").is_some_and(|v| v == "1"))
+}
+
 /// Where the calls go: Streamline's where it is set up
 /// (`crate::streamline`: DLSS frame generation needs Reflex to go through
 /// it), else NVAPI's.
@@ -192,9 +202,10 @@ enum Backend {
 /// - While NVIDIA DLSS Frame Generation through Streamline is enabled, promote
 ///   `Off` to `On` because DLSS-G requires Reflex.
 fn effective(wanted: u8, reserved: bool, force: bool, dlss: bool) -> (u8, bool) {
+    let allow_off = dlss_fg_allow_reflex_off();
     if reserved && !force {
         (Mode::Off as u8, true)
-    } else if wanted == Mode::Off as u8 && dlss {
+    } else if wanted == Mode::Off as u8 && dlss && !allow_off {
         (Mode::On as u8, false)
     } else {
         (wanted, false)

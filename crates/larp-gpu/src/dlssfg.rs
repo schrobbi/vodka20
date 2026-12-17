@@ -96,6 +96,13 @@ use crate::object::This;
 /// The most frames generated to one of the title's (a 4x rate).
 const MOST_GENERATED: u32 = 3;
 
+/// Maximum DLSS Frame Generation count to ask for, configurable via LARP_DLSS_FG_MAX.
+/// Defaults to MOST_GENERATED (3 = 4x total presentations per title frame).
+/// Set to 1 for 2x rate, 2 for 3x rate, 3 (or unset) for 4x rate.
+/// Helpful on Turing GPUs (RTX 20-series) where shader-based optical flow
+/// makes higher rates expensive and causes stutter / hitches.
+static LARP_DLSS_FG_MAX: OnceLock<u32> = OnceLock::new();
+
 /// The state our input copies are in between the lists that use them.
 const INPUT_REST: D3D12_RESOURCE_STATES = D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
 
@@ -348,7 +355,17 @@ fn fsr_version() -> String {
 
 /// What was asked for.
 fn asked() -> u32 {
-    ASKED.load(Relaxed)
+    ASKED.load(Relaxed).min(dlss_fg_max())
+}
+
+/// Returns the maximum DLSS FG generation count asked for,
+/// from [`LARP_DLSS_FG_MAX`] (defaults to [`MOST_GENERATED`]).
+fn dlss_fg_max() -> u32 {
+    *LARP_DLSS_FG_MAX.get_or_init(|| {
+        std::env::var_os("LARP_DLSS_FG_MAX")
+            .and_then(|v| v.to_str().and_then(|s| s.parse::<u32>().ok()).filter(|v| *v <= 3))
+            .unwrap_or(MOST_GENERATED)
+    })
 }
 
 /// The generator asked for, and the count asked for within what it offers.

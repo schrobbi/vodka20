@@ -64,6 +64,31 @@ If the picture starts dim, change an HDR picture value in F10 and change it back
 
 Windows and Linux use the same Tauri launcher. On Linux, install GTK 3 and WebKitGTK 4.1, extract `vodka-linux-x86_64.tar.gz` on a Linux filesystem and run `./vodka-launcher` inside the extracted `vodka` directory. In **System**, choose Proton with umu or an initialized Wine prefix for the Windows runtime, then select **Check setup**. Linux support is experimental. See the [Linux guide](linux/README.md) for dependencies, manual updates and command-line helpers.
 
+
+### Launch scripts (`start-vodka20.cmd` & `start-vodka-mods.cmd`)
+
+These two CMD files start `vodka.exe` **directly** (not the Tauri launcher) with the Xbox Series S build:
+
+- **`start-vodka20.cmd`** — no Mods. Runs Series S 1080p (`--console series-s`), leaves Frame Generation togglable in the launcher UI but capped at **2×** via `LARP_DLSS_FG_MAX=1`. Persistent save games & settings go to `%USERPROFILE%\AppData\Roaming\app.skuza.vodka\data\7952987A`.
+- **`start-vodka-mods.cmd`** — same as above plus loads `.dll`/`.asi` from the **Mods** folder `%USERPROFILE%\AppData\Local\VODKA\mods`.
+
+Both scripts set:
+- `CHECKOUT_DIR` → your install folder,
+- `LARP_RESOLUTION=1920x1080`,
+- `LARP_UPSCALER_SCALE=quality`,
+- `LARP_DATA_DIR=%USERPROFILE%\AppData\Roaming\app.skuza.vodka\data\7952987A` → persistent Savegames + Settings,
+- `LARP_DLSS_FG_MAX=1` (2× cap), `LARP_REFLEX_ALLOW_DLSSFG_OFF=1`,
+- Working Directory = install folder (for SDL3.dll, xinput1_4.dll),
+- Game executable: edit the path (`PATH_TO_GAME` / `"<Game>\game_scarlett_master.exe"`) to point to your copy of GTA 6.
+
+⚠️ **Username:** In both scripts the paths contain your Windows username. If you installed under a different account (e.g. not `Paul`), replace `%USERPROFILE%` with your own profile folder or edit the literal usernames – otherwise Vodka looks for a non‑existing user and starts a fresh Prologue. Adjust the game‑executable path to match your install location.
+
+Run either command:
+```
+start-vodka20.cmd      # without Mods
+start-vodka-mods.cmd   # with Mods
+```
+
 ### Command line
 
 Open PowerShell in the extracted folder. This example downloads the Direct3D runtime, DLSS, Streamline, MFG-Unlocker (for RTX 20/30/40 DLSS Frame Generation), FidelityFX, and SDL3. Use `-Components D3D12` for the Direct3D runtime alone. The downloader verifies pinned SHA-256 digests and saves upstream license terms beside them.

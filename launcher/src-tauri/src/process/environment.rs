@@ -332,6 +332,19 @@ pub(super) fn build(
         match resolve_mfg_unlocker(root, &paths.game_dir, launch, streamline_dir.is_some()) {
             Ok(Some(mfg)) => {
                 child.env("LARP_MFG_UNLOCKER", mfg);
+                // DLSS Frame Generation (Streamline) via env var LARP_DLSS_FG_MAX:
+                // caps how many presentations Streamline asks for per title frame.
+                // 1 → 2x, 2 → 3x, 3 (or unset) → 4x (default). Helpful on Turing GPUs
+                // where shader-based optical flow makes higher rates expensive and causes stutter/hitches.
+                if let Some(max_fg) = std::env::var_os("LARP_DLSS_FG_MAX") {
+                    child.env("LARP_DLSS_FG_MAX", max_fg);
+                }
+                // Keep raw NVAPI Reflex OFF even when DLSS FG is requested (defaults to On,
+                // because Streamline needs its markers). Prevents CPU thread sleep hitch on
+                // top of shader-based optical flow cost.
+                if let Some(allow_off) = std::env::var_os("LARP_REFLEX_ALLOW_DLSSFG_OFF") {
+                    child.env("LARP_REFLEX_ALLOW_DLSSFG_OFF", &allow_off);
+                }
                 if write && kind == Kind::Play {
                     mark_mfg_menu_seen(root);
                 }
